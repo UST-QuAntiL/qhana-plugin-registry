@@ -72,7 +72,11 @@ class TemplateTabSchema(ApiObjectSchema):
     )
     filter_string = ma.fields.String(required=True, allow_none=False, dump_default="{}")
     metadata = ma.fields.Raw(
-        attribute="meta", required=False, allow_none=False, dump_default={}
+        attribute="meta",
+        required=False,
+        allow_none=False,
+        load_default=dict,
+        dump_default={},
     )
     plugins = ma.fields.Nested(ApiLinkSchema)
 
