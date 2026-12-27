@@ -96,6 +96,7 @@ def _prepare_dependencies(entry_point) -> List[DependencyToRAMP]:
                         exclude=t.startswith("!"),
                     )
                     for t in tag_filter
+                    if t.lstrip("!")
                 ],
             )
         )
@@ -148,7 +149,9 @@ def update_plugin_data(
             description=plugin_data.get("description", ""),
             # metadata
             plugin_type=plugin_data["type"],
-            tags=PluginTag.get_or_create_all(plugin_data.get("tags", [])),
+            tags=PluginTag.get_or_create_all(
+                [tag for tag in plugin_data.get("tags", []) if tag]
+            ),
             # api URL
             url=url,
             # entry point data
