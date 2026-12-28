@@ -12,7 +12,34 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from datetime import datetime, timezone
+
 from qhana_plugin_registry.db.models.plugins import RAMP, PluginTag, TagToRAMP
+from qhana_plugin_registry.db.util import update_plugin_data
+
+
+def test_discovery_skips_empty_tag_names(tmp_db):
+    plugin, _ = update_plugin_data(
+        {
+            "name": "example",
+            "version": "1.0",
+            "type": "processing",
+            "tags": ["", "valid"],
+            "entryPoint": {
+                "href": "run",
+                "uiHref": "ui",
+                "pluginDependencies": [
+                    {"parameter": "input", "tags": ["!", "!excluded"]}
+                ],
+            },
+        },
+        now=datetime.now(timezone.utc),
+        url="https://example.org/plugin/",
+    )
+
+    assert PluginTag.get_by_name("") is None
+    assert [tag.tag for tag in plugin.tags] == ["valid"]
+    assert list(plugin.dependencies[0].tags) == ["!excluded"]
 
 
 def test_ramp_init_tags(tmp_db, *args):
