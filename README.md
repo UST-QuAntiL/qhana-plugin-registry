@@ -27,10 +27,49 @@ On linux:
 
 Run `poetry install` to install dependencies.
 
-The flask dev server loads environment variables from `.flaskenv` and `.env`.
-To override any variable create a `.env` file.
-Environment variables in `.env` take precedence over `.flaskenv`.
-See the content of the `.flaskenv` file for the default environment variables.
+### Configuring the registry
+
+Flask loads the repository's `.flaskenv` for development. Put local overrides
+in `.env`. Values already exported in your shell take precedence over both.
+Restart the relevant server and worker processes after changing their environment.
+
+For example, this development configuration uses a local SQLite database
+and Redis. It checks for plugins every five minutes without purging them.
+
+```dotenv
+SQLALCHEMY_DATABASE_URI=sqlite:///registry.db
+BROKER_URL=redis://localhost:6379/0
+RESULT_BACKEND=redis://localhost:6379/1
+CELERY_QUEUE=registry
+PLUGIN_DISCOVERY_INTERVAL=300
+PLUGIN_BATCH_SIZE=25
+PLUGIN_PURGE_AFTER=never
+```
+
+| Variable | How the registry uses it |
+| --- | --- |
+| `SQLALCHEMY_DATABASE_URI` | SQLAlchemy connection URI. A relative SQLite path is resolved under the Flask instance directory. |
+| `BROKER_URL`, `RESULT_BACKEND` | Celery broker and result storage URLs. |
+| `CELERY_QUEUE` | Default task queue. Use a queue that your worker consumes. |
+| `PLUGIN_DISCOVERY_INTERVAL`, `PLUGIN_PURGE_INTERVAL` | Periodic task intervals in seconds. Use at least 5 seconds, or `-1` to disable the corresponding task. |
+| `PLUGIN_BATCH_SIZE` | Number of plugins per batch. Must be a positive integer. |
+| `PLUGIN_PURGE_AFTER` | Age limit in seconds. Use `never` or `-1` to disable purging. With discovery enabled, `auto` uses ten discovery intervals. |
+| `INITIAL_PLUGIN_SEEDS` | A JSON array of URLs or one URL per line. |
+| `PRECONFIGURED_SERVICES` | A JSON array of service objects. |
+| `PLUGIN_RECOMMENDER_WEIGHTS` | A JSON object of numeric weights or one `key=value` pair per line. |
+| `QHANA_ENV_*` | Values added to `CURRENT_ENV` as strings, with the prefix stripped. |
+| `URL_MAP_FROM_LOCALHOST`, `URL_MAP_TO_LOCALHOST` | JSON objects mapping regular expressions to replacement strings. |
+
+For structured values, use single quotes around the JSON in `.env` so the
+double quotes inside are preserved. For example,
+`INITIAL_PLUGIN_SEEDS='["https://example.org/plugin/"]'`.
+
+To use a separate instance folder, set `INSTANCE_PATH` to an absolute path.
+The registry reads `config.py`, `config.json` and `config.toml` there, then the
+file named by `QHANA_PLUGIN_REGISTRY_SETTINGS`. The environment overrides
+above are applied after those files.
+
+### Running locally
 
 Create dev database
 ```
